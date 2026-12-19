@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#7c4a21">
 <title>こどもチェス</title>
-<meta name="description" content="コンピュータ対戦と2人対戦ができる、オフライン対応の子供向けチェス">
+<meta name="description" content="コンピュータや2人で対局できる、オフラインのこどもチェス">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="こどもチェス">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -252,7 +252,7 @@
     max-height: 230px; overflow: auto; margin: 0; padding-left: 30px;
     font-variant-numeric: tabular-nums; line-height: 1.75; font-size: 15px;
   }
-  #moves:empty::before { content: "まだ指し手はありません"; color: #8a755c; margin-left: -30px; }
+  #moves:empty::before { content: "まだ指し手はないよ"; color: #8a755c; margin-left: -30px; }
   .overlay {
     position: fixed; inset: 0; z-index: 20; display: none; place-items: center;
     background: rgba(43,33,24,.48); padding: 20px;
@@ -299,27 +299,27 @@
   </header>
 
   <main>
-    <section class="board-card" aria-label="チェス盤">
+    <section class="board-card" aria-label="チェスのボード">
       <div class="status">
         <div class="status-identity"><span id="orientationState" class="orientation-state">手前：白</span><span id="saveState" class="save-state"></span></div>
-        <div class="status-main"><span id="turnDot" class="turn-dot"></span><span id="statusText">白の番です</span></div>
+        <div class="status-main"><span id="turnDot" class="turn-dot"></span><span id="statusText">白の番だよ</span></div>
       </div>
       <div id="startPanel" class="start-panel">
-        <div id="startSummary" class="start-summary">設定を選んでから始めてね</div>
-        <button id="startButton" class="action primary" type="button">対局開始</button>
+        <div id="startSummary" class="start-summary">遊び方を決めてから始めてね</div>
+        <button id="startButton" class="action primary" type="button">対局を始める</button>
       </div>
-      <div id="board" role="grid" aria-label="8×8のチェス盤"></div>
-      <div class="captured"><span class="label" id="capturedWhiteLabel">白が取った駒</span><span id="capturedByWhite" class="pieces"></span></div>
-      <div class="captured"><span class="label" id="capturedBlackLabel">黒が取った駒</span><span id="capturedByBlack" class="pieces"></span></div>
+      <div id="board" role="grid" aria-label="8×8のチェスのボード"></div>
+      <div class="captured"><span class="label" id="capturedWhiteLabel">白が取ったこま</span><span id="capturedByWhite" class="pieces"></span></div>
+      <div class="captured"><span class="label" id="capturedBlackLabel">黒が取ったこま</span><span id="capturedByBlack" class="pieces"></span></div>
     </section>
 
     <aside class="panel">
       <section class="card">
-        <h2>対局設定</h2>
+        <h2>遊び方を決める</h2>
         <label class="field">相手
           <select id="modeSelect">
-            <option value="cpu">コンピュータと対戦</option>
-            <option value="two">2人で対戦</option>
+            <option value="cpu">コンピュータと対局</option>
+            <option value="two">2人で対局</option>
           </select>
         </label>
         <label class="field" id="colorField">自分の色
@@ -336,26 +336,26 @@
             <option value="hard">つよい</option>
           </select>
         </label>
-        <label class="field" id="twoColorField">手前の色（白を持つ側）
+        <label class="field" id="twoColorField">手前の色（白を持つ方）
           <select id="twoColorSelect">
-            <option value="w">手前が白・向かい側が黒</option>
-            <option value="b">手前が黒・向かい側が白</option>
+            <option value="w">手前が白・向かいが黒</option>
+            <option value="b">手前が黒・向かいが白</option>
           </select>
         </label>
-        <label class="checkline"><input id="labelToggle" type="checkbox" checked> 駒の名前を表示する</label>
-        <label class="checkline" id="faceField"><input id="faceToggle" type="checkbox"> 向かい合うとき上側の駒を相手向きにする</label>
+        <label class="checkline"><input id="labelToggle" type="checkbox" checked> こまの名前を出す</label>
+        <label class="checkline" id="faceField"><input id="faceToggle" type="checkbox"> 向かい合うとき、上のこまを相手向きにする</label>
         <label class="checkline"><input id="soundToggle" type="checkbox"> 音を出す</label>
         <div class="buttons">
-          <button id="newButton" class="action primary" type="button">最初から</button>
-          <button id="undoButton" class="action" type="button">待った</button>
+          <button id="newButton" class="action primary" type="button">はじめから</button>
+          <button id="undoButton" class="action" type="button">1手もどす</button>
           <button id="hintButton" class="action" type="button">ヒント</button>
-          <button id="flipButton" class="action" type="button">盤を回す</button>
+          <button id="flipButton" class="action" type="button">ボードを回す</button>
         </div>
-        <p class="note">駒をタップすると、動けるマスに印が出ます。次に行き先をタップしてください。</p>
+        <p class="note">こまをタップすると、動けるマスに○が出るよ。次に行きたいマスをタップしてね。</p>
       </section>
 
       <section class="card">
-        <h2>棋譜</h2>
+        <h2>これまでの手</h2>
         <ol id="moves"></ol>
       </section>
     </aside>
@@ -364,19 +364,19 @@
 
 <div id="promoOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
   <div class="dialog">
-    <h2 id="promoTitle">どの駒に変える？</h2>
-    <div>ポーンが一番奥まで進みました。</div>
+    <h2 id="promoTitle">どのこまにかえる？</h2>
+    <div>ポーンが一番向こうまで進んだよ。</div>
     <div id="promoChoices" class="promo-choices"></div>
   </div>
 </div>
 
 <div id="confirmOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
   <div class="dialog">
-    <h2 id="confirmTitle">最初から始める？</h2>
-    <div>今の対局は消えてしまいます。</div>
+    <h2 id="confirmTitle">はじめから始める？</h2>
+    <div>今の対局は消えてしまうよ。</div>
     <div class="confirm-actions">
       <button id="cancelNewButton" class="action" type="button">やめる</button>
-      <button id="confirmNewButton" class="action primary" type="button">最初から</button>
+      <button id="confirmNewButton" class="action primary" type="button">はじめから</button>
     </div>
   </div>
 </div>
@@ -954,7 +954,7 @@ function saveGame() {
   } catch (e) {
     storageAvailable = false;
   }
-  $("saveState").textContent = storageAvailable ? "自動保存中" : "この開き方では保存不可";
+  $("saveState").textContent = storageAvailable ? "おぼえているよ" : "おぼえられないよ";
 }
 
 function loadGame() {
@@ -982,20 +982,20 @@ function isHumanTurn() {
 function colorName(color) { return color === "w" ? "白" : "黒"; }
 
 function statusMessage() {
-  if (!started) return game.history.length ? "対局のつづきです" : "開始前です";
+  if (!started) return game.history.length ? "対局のつづきだよ" : "始まる前だよ";
   const status = gameStatus(game);
-  if (animating) return "駒が動いています…";
-  if (aiThinking) return "コンピュータが考えています…";
+  if (animating) return "こまが動いているよ…";
+  if (aiThinking) return "コンピュータが考えているよ…";
   if (status.over) {
-    if (status.reason === "checkmate") return "チェックメイト！ " + colorName(status.winner) + "の勝ちです";
-    if (status.reason === "stalemate") return "ステイルメイトで引き分けです";
-    if (status.reason === "fifty") return "50手ルールで引き分けです";
-    if (status.reason === "repetition") return "同じ局面が3回出たので引き分けです";
-    if (status.reason === "material") return "駒が足りないので引き分けです";
+    if (status.reason === "checkmate") return "チェックメイト！ " + colorName(status.winner) + "の勝ちだよ";
+    if (status.reason === "stalemate") return "ステイルメイトで引き分けだよ";
+    if (status.reason === "fifty") return "50手ルールで引き分けだよ";
+    if (status.reason === "repetition") return "同じ局面が3回出たので引き分けだよ";
+    if (status.reason === "material") return "こまが足りないので引き分けだよ";
   }
   let text = settings.mode === "cpu"
-    ? (game.turn === settings.playerColor ? "あなたの番です（" + colorName(game.turn) + "）" : "コンピュータの番です（" + colorName(game.turn) + "）")
-    : colorName(game.turn) + "の番です";
+    ? (game.turn === settings.playerColor ? "あなたの番だよ（" + colorName(game.turn) + "）" : "コンピュータの番だよ（" + colorName(game.turn) + "）")
+    : colorName(game.turn) + "の番だよ";
   if (status.check) text += "（チェック！）";
   if (hintMove) text += "　ヒント: " + moveToSAN(game, hintMove);
   return text;
@@ -1038,22 +1038,22 @@ function render() {
   if (!started) {
     const levelNames = { beginner: "はじめて", easy: "入門", normal: "ふつう", hard: "つよい" };
     $("startSummary").textContent = settings.mode === "cpu"
-      ? "コンピュータ対戦・あなたは" + colorName(settings.playerColor) + "・強さは" + (levelNames[settings.level] || settings.level)
-      : "2人対戦・手前は" + colorName(settings.twoBottomColor || "w") + "・向かい側は" + colorName((settings.twoBottomColor || "w") === "w" ? "b" : "w");
-    $("startButton").textContent = game.history.length ? "対局をつづける" : "対局開始";
+      ? "コンピュータ対局・あなたは" + colorName(settings.playerColor) + "・強さは" + (levelNames[settings.level] || settings.level)
+      : "2人対局・手前は" + colorName(settings.twoBottomColor || "w") + "・向かいは" + colorName((settings.twoBottomColor || "w") === "w" ? "b" : "w");
+    $("startButton").textContent = game.history.length ? "対局をつづける" : "対局を始める";
   }
   const orientationLabel = orientation === "w" ? "白" : "黒";
   if (settings.mode === "cpu") {
     const playerLabel = settings.playerColor === "w" ? "白" : "黒";
     $("orientationState").textContent = "あなた：" + playerLabel + "・手前：" + orientationLabel;
     $("orientationState").classList.toggle("black", settings.playerColor === "b");
-    $("capturedWhiteLabel").textContent = settings.playerColor === "w" ? "あなたが取った駒" : "コンピュータが取った駒";
-    $("capturedBlackLabel").textContent = settings.playerColor === "b" ? "あなたが取った駒" : "コンピュータが取った駒";
+    $("capturedWhiteLabel").textContent = settings.playerColor === "w" ? "あなたが取ったこま" : "コンピュータが取ったこま";
+    $("capturedBlackLabel").textContent = settings.playerColor === "b" ? "あなたが取ったこま" : "コンピュータが取ったこま";
   } else {
     $("orientationState").textContent = "手前：" + orientationLabel;
     $("orientationState").classList.toggle("black", orientation === "b");
-    $("capturedWhiteLabel").textContent = "白が取った駒";
-    $("capturedBlackLabel").textContent = "黒が取った駒";
+    $("capturedWhiteLabel").textContent = "白が取ったこま";
+    $("capturedBlackLabel").textContent = "黒が取ったこま";
   }
   for (const id of ["modeSelect", "colorSelect", "twoColorSelect", "levelSelect", "labelToggle", "faceToggle", "soundToggle"]) {
     $(id).disabled = animating;
@@ -1315,7 +1315,7 @@ function showPromotion(candidates) {
   for (const move of candidates) {
     const button = document.createElement("button");
     button.type = "button";
-    button.setAttribute("aria-label", PIECE_NAME[move.promotion] + "に変える");
+    button.setAttribute("aria-label", PIECE_NAME[move.promotion] + "にかえる");
     button.appendChild(createPieceElement({ t: move.promotion, c: move.color }, false));
     const name = document.createElement("span");
     name.textContent = PIECE_NAME[move.promotion];
