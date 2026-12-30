@@ -87,6 +87,23 @@
   .start-summary { font-weight: 800; line-height: 1.5; }
   .start-panel button.action { min-height: 56px; font-size: 18px; }
   body.not-started #board { opacity: .86; }
+  .board-wrap { position: relative; width: var(--board); height: var(--board); }
+  .result-overlay {
+    position: absolute; inset: 0; z-index: 10; display: grid; place-items: center;
+    padding: 18px; border-radius: 10px; text-align: center;
+    background: radial-gradient(circle at 50% 42%, rgba(255,250,242,.42), rgba(43,33,24,.58) 78%);
+    animation: resultIn 280ms ease-out;
+  }
+  @keyframes resultIn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+  .result-card {
+    width: min(88%, 520px); padding: clamp(20px, 5vw, 34px);
+    background: rgba(255,250,242,.97); border: 3px solid rgba(124,74,33,.55);
+    border-radius: 24px; box-shadow: 0 22px 55px rgba(43,33,24,.38);
+  }
+  .result-title { font-size: clamp(34px, 8vw, 58px); line-height: 1.15; font-weight: 900; }
+  .result-detail { margin-top: 10px; font-size: clamp(17px, 3.6vw, 23px); font-weight: 800; color: #6d5940; }
+  .result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+  .result-actions button.action { min-height: 56px; font-size: 17px; }
   #board {
     position: relative;
     width: var(--board); height: var(--board);
@@ -203,7 +220,7 @@
   }
   .anim-piece .piece { width: 92%; height: 92%; }
   @media (prefers-reduced-motion: reduce) {
-    .square.legal::after, .square.hint-from .piece, .square.hint-to .piece, .piece.pop { animation: none; }
+    .square.legal::after, .square.hint-from .piece, .square.hint-to .piece, .piece.pop, .result-overlay { animation: none; }
     .piece { transition: none; }
   }
   .coord {
@@ -308,7 +325,19 @@
         <div id="startSummary" class="start-summary">遊び方を決めてから始めてね</div>
         <button id="startButton" class="action primary" type="button">対局を始める</button>
       </div>
-      <div id="board" role="grid" aria-label="8×8のチェスのボード"></div>
+      <div class="board-wrap">
+        <div id="board" role="grid" aria-label="8×8のチェスのボード"></div>
+        <div id="resultOverlay" class="result-overlay" role="dialog" aria-modal="false" aria-labelledby="resultTitle" hidden>
+          <div class="result-card">
+            <div id="resultTitle" class="result-title">白の勝ち！</div>
+            <div id="resultDetail" class="result-detail">チェックメイトだよ</div>
+            <div class="result-actions">
+              <button id="resultViewButton" class="action" type="button">ボードを見る</button>
+              <button id="resultNewButton" class="action primary" type="button">はじめから</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="captured"><span class="label" id="capturedWhiteLabel">白が取ったこま</span><span id="capturedByWhite" class="pieces"></span></div>
       <div class="captured"><span class="label" id="capturedBlackLabel">黒が取ったこま</span><span id="capturedByBlack" class="pieces"></span></div>
     </section>
@@ -846,6 +875,7 @@ let hintMove = null;
 let pendingPromotion = null;
 let aiThinking = false;
 let animating = false;
+let resultDismissed = false;
 let gameToken = 0;
 let storageAvailable = false;
 let audioContext = null;
@@ -967,7 +997,8 @@ function loadGame() {
     game.history = Array.isArray(data.history) ? data.history : [];
     settings = Object.assign(settings, data.settings || {});
     orientation = data.orientation || (settings.mode === "cpu" ? settings.playerColor : settings.twoBottomColor) || "w";
-    started = false;
+    started = gameStatus(game).over;
+    resultDismissed = false;
     return true;
   } catch (e) {
     storageAvailable = false;
@@ -981,8 +1012,23 @@ function isHumanTurn() {
 
 function colorName(color) { return color === "w" ? "白" : "黒"; }
 
+function resultText(status) {
+  if (!status.over) return { title: "", detail: "" };
+  const detail = status.reason === "checkmate" ? "チェックメイトだよ"
+    : status.reason === "stalemate" ? "動ける手がなくなったよ"
+    : status.reason === "fifty" ? "50手ルールだよ"
+    : status.reason === "repetition" ? "同じ形が3回出たよ"
+    : "勝てるこまが足りないよ";
+  if (!status.winner) return { title: "引き分けだよ", detail };
+  if (settings.mode === "cpu") {
+    return status.winner === settings.playerColor
+      ? { title: "あなたの勝ち！", detail }
+      : { title: "コンピュータの勝ち", detail: detail + "。またやってみよう" };
+  }
+  return { title: colorName(status.winner) + "の勝ち！", detail };
+}
+
 function statusMessage() {
-  if (!started) return game.history.length ? "対局のつづきだよ" : "始まる前だよ";
   const status = gameStatus(game);
   if (animating) return "こまが動いているよ…";
   if (aiThinking) return "コンピュータが考えているよ…";
@@ -993,6 +1039,7 @@ function statusMessage() {
     if (status.reason === "repetition") return "同じ局面が3回出たので引き分けだよ";
     if (status.reason === "material") return "こまが足りないので引き分けだよ";
   }
+  if (!started) return game.history.length ? "対局のつづきだよ" : "始まる前だよ";
   let text = settings.mode === "cpu"
     ? (game.turn === settings.playerColor ? "あなたの番だよ（" + colorName(game.turn) + "）" : "コンピュータの番だよ（" + colorName(game.turn) + "）")
     : colorName(game.turn) + "の番だよ";
@@ -1033,9 +1080,10 @@ function render() {
   $("levelField").hidden = settings.mode !== "cpu";
   $("faceField").hidden = settings.mode !== "two";
   $("twoColorField").hidden = settings.mode !== "two";
-  document.body.classList.toggle("not-started", !started);
-  $("startPanel").hidden = started;
-  if (!started) {
+  const statusNow = gameStatus(game);
+  document.body.classList.toggle("not-started", !started && !statusNow.over);
+  $("startPanel").hidden = started || statusNow.over;
+  if (!started && !statusNow.over) {
     const levelNames = { beginner: "はじめて", easy: "入門", normal: "ふつう", hard: "つよい" };
     $("startSummary").textContent = settings.mode === "cpu"
       ? "コンピュータ対局・あなたは" + colorName(settings.playerColor) + "・強さは" + (levelNames[settings.level] || settings.level)
@@ -1061,12 +1109,16 @@ function render() {
   $("statusText").textContent = statusMessage();
   $("turnDot").className = "turn-dot" + (game.turn === "b" ? " black" : "");
   $("newButton").disabled = animating;
-  $("undoButton").disabled = !started || aiThinking || animating || game.history.length === 0;
+  $("undoButton").disabled = (!started && !statusNow.over) || aiThinking || animating || game.history.length === 0;
   $("hintButton").disabled = !started || aiThinking || animating || !isHumanTurn() || gameStatus(game).over;
   $("flipButton").disabled = animating;
 
   const last = game.log.length ? game.log[game.log.length - 1] : null;
-  const status = gameStatus(game);
+  const status = statusNow;
+  const result = resultText(status);
+  $("resultTitle").textContent = result.title;
+  $("resultDetail").textContent = result.detail;
+  $("resultOverlay").hidden = !(status.over && !animating && !resultDismissed);
   const checkedKing = status.check ? findKing(game.board, game.turn) : -1;
   const legalTargets = new Map();
   for (const move of selectedMoves) {
@@ -1271,6 +1323,7 @@ function makeMove(move) {
   selected = null;
   selectedMoves = [];
   hintMove = null;
+  resultDismissed = false;
   animating = true;
   saveGame();
   render();
@@ -1350,7 +1403,7 @@ function maybeAiMove() {
 
 function requestNewGame() {
   if (animating) return;
-  if (game.history.length === 0) {
+  if (game.history.length === 0 || gameStatus(game).over) {
     newGame();
     return;
   }
@@ -1367,6 +1420,7 @@ function newGame() {
   selectedMoves = [];
   hintMove = null;
   pendingPromotion = null;
+  resultDismissed = false;
   $("promoOverlay").classList.remove("open");
   started = false;
   orientation = settings.mode === "cpu" ? settings.playerColor : (settings.twoBottomColor || "w");
@@ -1376,6 +1430,13 @@ function newGame() {
 
 function startGame() {
   if (animating || started) return;
+  if (gameStatus(game).over) {
+    started = true;
+    resultDismissed = false;
+    saveGame();
+    render();
+    return;
+  }
   if (game.history.length === 0) {
     orientation = settings.mode === "cpu" ? settings.playerColor : (settings.twoBottomColor || "w");
   }
@@ -1397,8 +1458,11 @@ function undo() {
   selected = null;
   selectedMoves = [];
   hintMove = null;
+  resultDismissed = false;
+  started = true;
   saveGame();
   render();
+  maybeAiMove();
 }
 
 function showHint() {
@@ -1423,7 +1487,8 @@ function init() {
   loadGame();
   const setupChanged = () => {
     syncSettingsFromControls();
-    started = false;
+    started = gameStatus(game).over;
+    resultDismissed = false;
     gameToken++;
     aiThinking = false;
     selected = null;
@@ -1437,6 +1502,8 @@ function init() {
   $("colorSelect").addEventListener("change", setupChanged);
   $("twoColorSelect").addEventListener("change", setupChanged);
   $("startButton").addEventListener("click", startGame);
+  $("resultNewButton").addEventListener("click", newGame);
+  $("resultViewButton").addEventListener("click", () => { resultDismissed = true; render(); });
   $("levelSelect").addEventListener("change", () => { syncSettingsFromControls(); saveGame(); render(); });
   $("labelToggle").addEventListener("change", () => { syncSettingsFromControls(); saveGame(); render(); });
   $("faceToggle").addEventListener("change", () => { syncSettingsFromControls(); saveGame(); render(); });
